@@ -1,22 +1,29 @@
 /**
  * menu.js
- * Loads items from Firestore collection 'menuItems' and renders grouped by category.
- *
- * Each document expected structure:
- * {
- *  name: string,
- *  category: string,
- *  description: string,
- *  price: { full: number, half: number, portion: number },
- *  serves: { full: string, half: string, portion: string },
- *  imageURL: string,
- *  createdAt: timestamp
- * }
+ * Loads branding (logo) then menu items where visible == true and renders them grouped by category.
  */
+
+async function loadBranding() {
+  // Fetch branding doc (collection 'branding' doc 'main') for logo
+  if (!window.db) return;
+  try {
+    const docRef = db.collection('branding').doc('main');
+    const snap = await docRef.get();
+    if (snap.exists) {
+      const data = snap.data();
+      if (data && data.logoURL) {
+        const logoEl = document.getElementById('site-logo');
+        if (logoEl) logoEl.src = data.logoURL;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load branding:', err);
+  }
+}
 
 function initMenu() {
   if (!window.db) {
-    console.warn('Firestore (db) not initialized. Menu cannot load until firebase-init.js runs and config is set.');
+    console.warn('Firestore (db) not initialized. Menu cannot load.');
     document.getElementById('empty-note').classList.remove('hidden');
     return;
   }
@@ -24,8 +31,9 @@ function initMenu() {
   const menuContainer = document.getElementById('menu-container');
   const emptyNote = document.getElementById('empty-note');
 
-  // Listen for live updates
+  // Only show items with visible === true (or missing field defaults to true)
   db.collection('menuItems')
+    .where('visible', '==', true)
     .orderBy('category')
     .onSnapshot(snapshot => {
       menuContainer.innerHTML = '';
@@ -44,7 +52,6 @@ function initMenu() {
         grouped[cat].push(data);
       });
 
-      // Render each category section
       Object.keys(grouped).forEach(category => {
         const catHeader = document.createElement('div');
         catHeader.className = 'card';
@@ -109,7 +116,7 @@ function initMenu() {
     });
 }
 
-// helper
+// helpers
 function capFirst(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
 function escapeHtml(s){
   if(!s) return '';

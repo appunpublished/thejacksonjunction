@@ -39,8 +39,9 @@
         await signIn(email, password); // from auth.js
         window.location.href = 'admin.html';
       } catch (err) {
-        document.getElementById('login-error').textContent = err.message;
-        document.getElementById('login-error').classList.remove('hidden');
+        const el = document.getElementById('login-error');
+        el.textContent = err.message || 'Unable to sign in';
+        el.classList.remove('hidden');
       }
     });
   </script>

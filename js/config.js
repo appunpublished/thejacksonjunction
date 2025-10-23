@@ -20,5 +20,8 @@ window.APP_CONFIG = {
   },
 
   // Optional default admin email you use to create admin user
-  adminEmail: "thejacksonjunctionnoida@gmail.com"
+  adminEmail: "thejacksonjunctionnoida@gmail.com",
+
+   menuURL: "https://thejacksonjunctionnoida.github.io/thejacksonjunction/"
+
 };

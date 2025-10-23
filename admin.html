@@ -5,20 +5,24 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Admin Dashboard — The Jackson Junction</title>
   <link rel="stylesheet" href="css/style.css" />
+  <!-- Firebase compat libs -->
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+  <!-- QR library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <div class="brand">
-        <img src="assets/logo.png" alt="logo" class="logo" />
+      <div class="brand" style="align-items:center;">
+        <img id="admin-logo" src="assets/logo.png" alt="logo" class="logo" />
         <div>
           <h1>Admin — The Jackson Junction</h1>
         </div>
       </div>
-      <div>
+      <div style="display:flex;gap:8px;align-items:center;">
         <button id="logoutBtn" class="btn-outline">Logout</button>
       </div>
     </div>
@@ -27,9 +31,9 @@
   <main class="container main">
     <section class="admin-controls">
       <h2>Menu Management</h2>
-      <p class="muted">Add new items or edit existing ones. Images are uploaded to Cloudinary.</p>
+      <p class="muted">Add or edit dishes. Use visibility toggle to hide or show them on the public menu.</p>
 
-      <div class="card">
+      <div class="card" style="margin-bottom:14px;">
         <form id="item-form">
           <input type="hidden" id="item-id" />
 
@@ -67,12 +71,55 @@
             <input id="image-file" type="file" accept="image/*" />
           </label>
 
-          <div class="actions">
-            <button type="submit" class="btn" id="saveBtn">Save Item</button>
-            <button type="button" class="btn-outline" id="resetBtn">Reset</button>
+          <div class="form-row" style="align-items:center;margin-top:10px;">
+            <label style="display:flex;gap:8px;align-items:center;">
+              <input id="visible-checkbox" type="checkbox" checked /> Visible on menu
+            </label>
+            <div style="margin-left:auto" class="actions">
+              <button type="submit" class="btn" id="saveBtn">Save Item</button>
+              <button type="button" class="btn-outline" id="resetBtn">Reset</button>
+            </div>
           </div>
+
           <p id="form-msg" class="muted"></p>
         </form>
+      </div>
+
+      <!-- Logo upload -->
+      <div class="card" style="margin-bottom:14px;">
+        <h3>Restaurant Logo</h3>
+        <p class="muted">Upload or update the logo (appears top-left on public menu).</p>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <img id="logo-preview" src="assets/logo.png" alt="logo preview" style="width:96px;height:96px;object-fit:cover;border-radius:8px" />
+          <div style="flex:1">
+            <input id="logo-file" type="file" accept="image/*" />
+            <div style="margin-top:8px;">
+              <button id="upload-logo-btn" class="btn">Upload Logo</button>
+              <span id="logo-msg" class="small muted"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR generator -->
+      <div class="card">
+        <h3>QR Code (Menu Link)</h3>
+        <p class="muted">Generate a QR linking to the live menu. Download for printing.</p>
+
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <label style="flex:1">
+            Menu URL
+            <input id="menu-url" type="text" value="https://thejacksonjunctionnoida.github.io/thejacksonjunction/" />
+          </label>
+
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:center">
+            <canvas id="qr-canvas"></canvas>
+            <div style="display:flex;gap:8px">
+              <button id="generate-qr" class="btn">Generate QR</button>
+              <button id="download-qr" class="btn-outline">Download PNG</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -95,13 +142,12 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    // require auth when page loads
     window.addEventListener('DOMContentLoaded', () => {
-      requireAuthAndInitAdmin(); // from admin.js - will redirect to login if not authed
+      requireAuthAndInitAdmin(); // will redirect to login if not authenticated
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
-      await signOutAdmin(); // from auth.js
+      await signOutAdmin();
       window.location.href = 'login.html';
     });
   </script>

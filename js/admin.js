@@ -1,13 +1,13 @@
 /**
  * admin.js
- * - Ensures only authenticated users can manage items
- * - Hooks up add/edit/delete operations
- * - Uploads images to Cloudinary unsigned preset (client-side)
+ * - Auth guard & admin UI initialization
+ * - CRUD for menuItems (with visible flag)
+ * - Logo upload to Cloudinary and save to Firestore 'branding/main'
+ * - QR generation + download (uses APP_CONFIG.menuURL by default)
  *
  * IMPORTANT:
- * - Ensure APP_CONFIG.cloudinary has cloudName and unsignedUploadPreset
- * - Ensure Firestore rules require authentication for writes:
- *   match /menuItems/{item} { allow read: if true; allow write: if request.auth != null; }
+ * - Ensure APP_CONFIG.cloudinary exists with cloudName and unsignedUploadPreset
+ * - Ensure Firestore rules allow writes only for authenticated users
  */
 
 function requireAuthAndInitAdmin() {
@@ -17,12 +17,10 @@ function requireAuthAndInitAdmin() {
     return;
   }
 
-  // redirect to login if not signed in
   auth.onAuthStateChanged(user => {
     if (!user) {
       window.location.href = 'login.html';
     } else {
-      // user signed in, init admin UI
       initAdminUI();
     }
   });
@@ -30,9 +28,13 @@ function requireAuthAndInitAdmin() {
 
 function initAdminUI() {
   setupFormHandlers();
-  loadItemsList();
+  setupLogoHandlers();
+  setupQRHandlers();
+  loadBrandingForAdmin();
+  loadItemsList(); // listens for changes
 }
 
+/* ---------------- form handlers ---------------- */
 function setupFormHandlers() {
   const form = document.getElementById('item-form');
   form.addEventListener('submit', async (e) => {
@@ -50,6 +52,7 @@ function resetForm() {
   document.getElementById('item-form').reset();
   document.getElementById('form-msg').textContent = '';
   document.getElementById('saveBtn').textContent = 'Save Item';
+  document.getElementById('visible-checkbox').checked = true;
 }
 
 async function saveItemHandler() {
@@ -68,6 +71,8 @@ async function saveItemHandler() {
 
   const fileInput = document.getElementById('image-file');
   const file = fileInput.files && fileInput.files[0];
+
+  const visible = !!document.getElementById('visible-checkbox').checked;
 
   if (!name || !category) {
     showFormMsg('Name and Category are required.', true);
@@ -96,12 +101,12 @@ async function saveItemHandler() {
         half: servesHalf || '',
         portion: servesPortion || ''
       },
+      visible: visible,
       imageURL: imageURL || null,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
     if (id) {
-      // update existing
       await db.collection('menuItems').doc(id).update(payload);
       showFormMsg('Item updated successfully.');
     } else {
@@ -112,7 +117,7 @@ async function saveItemHandler() {
     resetForm();
   } catch (err) {
     console.error(err);
-    showFormMsg('Error saving item: ' + err.message, true);
+    showFormMsg('Error saving item: ' + (err.message || err), true);
   }
 }
 
@@ -122,7 +127,7 @@ function showFormMsg(msg, isError = false) {
   p.style.color = isError ? '#c23' : 'inherit';
 }
 
-/* Load list of items for admin */
+/* --------------- items list & actions --------------- */
 function loadItemsList() {
   const container = document.getElementById('items-container');
   container.innerHTML = '<p class="small">Loading items...</p>';
@@ -136,50 +141,88 @@ function loadItemsList() {
 
     snapshot.forEach(doc => {
       const data = { id: doc.id, ...doc.data() };
-      const card = document.createElement('div');
-      card.className = 'item-card card';
-
-      const img = document.createElement('img');
-      img.src = data.imageURL || 'assets/placeholder.png';
-      img.alt = data.name || 'Dish image';
-
-      const info = document.createElement('div');
-      info.style.flex = '1';
-      info.innerHTML = `<strong>${escapeHtml(data.name)}</strong>
-                        <div class="small">${escapeHtml(data.category || '')}</div>
-                        <div class="small">${escapeHtml(data.description || '')}</div>`;
-
-      const actions = document.createElement('div');
-      actions.className = 'item-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.className = 'btn-outline';
-      editBtn.textContent = 'Edit';
-      editBtn.addEventListener('click', () => populateFormForEdit(data));
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'btn-outline';
-      delBtn.textContent = 'Delete';
-      delBtn.addEventListener('click', async () => {
-        if (!confirm(`Delete "${data.name}"? This cannot be undone.`)) return;
-        try {
-          await db.collection('menuItems').doc(data.id).delete();
-          // optionally remove image from Cloudinary via server-side or unsigned delete not available
-        } catch (err) {
-          alert('Delete failed: ' + err.message);
-        }
-      });
-
-      actions.appendChild(editBtn);
-      actions.appendChild(delBtn);
-
-      card.appendChild(img);
-      card.appendChild(info);
-      card.appendChild(actions);
-
-      container.appendChild(card);
+      renderAdminItem(container, data);
     });
+  }, err => {
+    container.innerHTML = `<p class="small">Error loading items: ${err.message}</p>`;
   });
+}
+
+function renderAdminItem(container, data) {
+  const card = document.createElement('div');
+  card.className = 'item-card card';
+
+  const img = document.createElement('img');
+  img.src = data.imageURL || 'assets/placeholder.png';
+  img.alt = data.name || 'Dish image';
+
+  const info = document.createElement('div');
+  info.style.flex = '1';
+  info.innerHTML = `<strong>${escapeHtml(data.name)}</strong>
+                    <div class="small">${escapeHtml(data.category || '')}</div>
+                    <div class="small">${escapeHtml(data.description || '')}</div>`;
+
+  const statusWrap = document.createElement('div');
+  statusWrap.style.display = 'flex';
+  statusWrap.style.flexDirection = 'column';
+  statusWrap.style.gap = '8px';
+  statusWrap.style.marginLeft = '8px';
+  statusWrap.style.alignItems = 'flex-end';
+
+  // visibility toggle
+  const visBtn = document.createElement('button');
+  visBtn.className = 'btn-outline';
+  visBtn.textContent = data.visible === false ? 'Show' : 'Hide';
+  visBtn.addEventListener('click', async () => {
+    try {
+      await db.collection('menuItems').doc(data.id).update({ visible: !(data.visible === true) });
+      // local update to flip state for UI (optimistic)
+      data.visible = !(data.visible === true);
+    } catch (err) {
+      alert('Failed to update visibility: ' + err.message);
+    }
+  });
+
+  // edit button
+  const editBtn = document.createElement('button');
+  editBtn.className = 'btn-outline';
+  editBtn.textContent = 'Edit';
+  editBtn.addEventListener('click', () => populateFormForEdit(data));
+
+  // delete button
+  const delBtn = document.createElement('button');
+  delBtn.className = 'btn-outline';
+  delBtn.textContent = 'Delete';
+  delBtn.addEventListener('click', async () => {
+    if (!confirm(`Delete "${data.name}"? This cannot be undone.`)) return;
+    try {
+      await db.collection('menuItems').doc(data.id).delete();
+    } catch (err) {
+      alert('Delete failed: ' + err.message);
+    }
+  });
+
+  // hidden badge
+  const badge = document.createElement('div');
+  if (data.visible === false) {
+    badge.className = 'badge-hidden';
+    badge.textContent = 'Hidden';
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'item-actions';
+  actions.appendChild(editBtn);
+  actions.appendChild(delBtn);
+
+  statusWrap.appendChild(badge);
+  statusWrap.appendChild(visBtn);
+  statusWrap.appendChild(actions);
+
+  card.appendChild(img);
+  card.appendChild(info);
+  card.appendChild(statusWrap);
+
+  container.appendChild(card);
 }
 
 function populateFormForEdit(data) {
@@ -193,16 +236,12 @@ function populateFormForEdit(data) {
   document.getElementById('serves-full').value = (data.serves && data.serves.full) || '';
   document.getElementById('serves-half').value = (data.serves && data.serves.half) || '';
   document.getElementById('serves-portion').value = (data.serves && data.serves.portion) || '';
-  // image file input can't be prefilled; show note
+  document.getElementById('visible-checkbox').checked = (data.visible !== false);
   showFormMsg('Editing item. Choose a new image to replace existing one (optional).');
   document.getElementById('saveBtn').textContent = 'Update Item';
 }
 
-/* Cloudinary unsigned upload (client-side)
- * Requires:
- *  - APP_CONFIG.cloudinary.cloudName
- *  - APP_CONFIG.cloudinary.unsignedUploadPreset
- */
+/* ------------- Cloudinary upload -------------- */
 async function uploadImageToCloudinary(file) {
   if (!window.APP_CONFIG || !window.APP_CONFIG.cloudinary) {
     throw new Error('Cloudinary config not set in js/config.js');
@@ -233,7 +272,84 @@ async function uploadImageToCloudinary(file) {
   return data.secure_url || data.url;
 }
 
-// utils
+/* --------------- logo upload --------------- */
+function setupLogoHandlers() {
+  document.getElementById('upload-logo-btn').addEventListener('click', async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById('logo-file');
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      setLogoMsg('Choose a file first', true);
+      return;
+    }
+    setLogoMsg('Uploading...');
+    try {
+      const url = await uploadImageToCloudinary(file);
+      // save to Firestore branding doc
+      await db.collection('branding').doc('main').set({ logoURL: url }, { merge: true });
+      document.getElementById('logo-preview').src = url;
+      document.getElementById('admin-logo').src = url;
+      setLogoMsg('Logo updated');
+    } catch (err) {
+      console.error(err);
+      setLogoMsg('Upload failed: ' + (err.message || err), true);
+    }
+  });
+}
+
+function setLogoMsg(msg, isError = false) {
+  const el = document.getElementById('logo-msg');
+  el.textContent = msg;
+  el.style.color = isError ? '#c23' : 'inherit';
+}
+
+async function loadBrandingForAdmin() {
+  if (!window.db) return;
+  try {
+    const snap = await db.collection('branding').doc('main').get();
+    if (snap.exists) {
+      const data = snap.data();
+      if (data && data.logoURL) {
+        document.getElementById('logo-preview').src = data.logoURL;
+        document.getElementById('admin-logo').src = data.logoURL;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load branding for admin:', err);
+  }
+}
+
+/* --------------- QR generation --------------- */
+function setupQRHandlers() {
+  const defaultURL = (window.APP_CONFIG && window.APP_CONFIG.menuURL) ? window.APP_CONFIG.menuURL : '';
+  const urlInput = document.getElementById('menu-url');
+  if (defaultURL && urlInput.value.trim() === '') urlInput.value = defaultURL;
+  if (defaultURL && urlInput.value.trim() !== defaultURL) {
+    // keep whatever admin typed, but OK
+  }
+
+  const qr = new QRious({
+    element: document.getElementById('qr-canvas'),
+    size: 160,
+    value: urlInput.value
+  });
+
+  document.getElementById('generate-qr').addEventListener('click', () => {
+    const val = urlInput.value.trim();
+    if (!val) return alert('Enter menu URL to generate QR');
+    qr.value = val;
+  });
+
+  document.getElementById('download-qr').addEventListener('click', () => {
+    const canvas = document.getElementById('qr-canvas');
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = 'jackson-junction-menu-qr.png';
+    a.click();
+  });
+}
+
+/* --------------- utilities --------------- */
 function escapeHtml(s){
   if(!s) return '';
   return s.replace(/[&<>"'`=\/]/g, function (c) {return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#x2F;','=':'&#x3D;','`':'&#96;'}[c];});
