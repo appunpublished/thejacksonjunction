@@ -1,155 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="The Jackson Junction - Authentic Mughlai & North Indian Cuisine. Explore bold flavors, royal recipes, and irresistible offers. Reserve your table now!" />
-  <meta name="keywords" content="Mughlai, North Indian, Restaurant, Authentic Cuisine, Chicken Biryani, Butter Chicken, Tandoori, Indian Restaurant" />
-  <meta name="author" content="The Jackson Junction" />
-  <title>The Jackson Junction | Mughlai & North Indian Cuisine</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    body {
-      background-color: #121212;
-      color: #f8f9fa;
-    }
-    .navbar, .footer {
-      background-color: #1c1c1c;
-    }
-    .btn-primary {
-      background-color: #c59d5f;
-      border: none;
-    }
-    .btn-primary:hover {
-      background-color: #b4893e;
-    }
-    .whatsapp-button {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 1000;
-    }
-    .whatsapp-button img {
-      width: 50px;
-    }
-  </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Jackson Junction — Menu</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <meta name="description" content="The Jackson Junction digital menu" />
+
+  <!-- Firebase compat libs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
-  <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg navbar-dark">
-    <div class="container">
-      <a class="navbar-brand" href="#">The Jackson Junction</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarNav">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
-          <li class="nav-item"><a class="nav-link" href="#dishes">Dishes</a></li>
-          <li class="nav-item"><a class="nav-link" href="#mission">Mission</a></li>
-          <li class="nav-item"><a class="nav-link" href="#offers">Offers</a></li>
-          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
-        </ul>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand" style="align-items:center;">
+        <img id="site-logo" src="assets/logo.png" alt="The Jackson Junction logo" class="logo" />
+        <div>
+          <h1>The Jackson Junction</h1>
+          <p class="tagline">Where Taste Meets Tradition</p>
+        </div>
       </div>
-    </div>
-  </nav>
-
-  <!-- Hero -->
-  <header class="text-center py-5">
-    <div class="container">
-      <h1 class="display-4 fw-bold">Experience Royal Mughlai & North Indian Flavors</h1>
-      <p class="lead">Authentic recipes. Rich spices. Irresistible aroma. Served hot, served bold.</p>
-      <a href="#contact" class="btn btn-primary mt-3">Reserve Your Table</a>
+      <a class="admin-link" href="login.html">Admin</a>
     </div>
   </header>
 
-  <!-- About Section -->
-  <section id="about" class="py-5">
-    <div class="container">
-      <h2 class="fw-bold mb-3">About Us</h2>
-      <p>At The Jackson Junction, we bring you the royal legacy of Mughlai and North Indian cuisine. From slow-cooked kebabs to buttery curries, every dish is a journey into flavor, history, and indulgence. Our chefs blend tradition with innovation, offering a memorable dining experience that stays with you.</p>
-    </div>
-  </section>
+  <main class="container main">
+    <section class="intro">
+      <h2>Our Menu</h2>
+      <p class="muted">Tap an item for details. Prices shown per size option.</p>
+    </section>
 
-  <!-- Dishes Section -->
-  <section id="dishes" class="py-5 bg-dark">
-    <div class="container">
-      <h2 class="fw-bold mb-4">Our Signature Dishes</h2>
-      <div class="row g-4">
-        <div class="col-md-4">
-          <div class="card bg-secondary text-white">
-            <div class="card-body">
-              <h5 class="card-title">Chicken Biryani</h5>
-              <p class="card-text">Fragrant basmati rice layered with marinated chicken, cooked to perfection.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card bg-secondary text-white">
-            <div class="card-body">
-              <h5 class="card-title">Butter Chicken</h5>
-              <p class="card-text">Creamy tomato gravy, tender chicken, and a buttery finish – pure comfort food.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card bg-secondary text-white">
-            <div class="card-body">
-              <h5 class="card-title">Paneer Tikka</h5>
-              <p class="card-text">Smoky grilled paneer cubes spiced and served with mint chutney.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+    <section id="menu-container" class="menu-grid">
+      <!-- Menu will render here -->
+    </section>
 
-  <!-- Mission Section -->
-  <section id="mission" class="py-5">
-    <div class="container">
-      <h2 class="fw-bold mb-3">Our Mission</h2>
-      <p>To deliver rich, authentic flavors of North India to every plate with warmth, hygiene, and hospitality. We are passionate about quality, sourcing the freshest ingredients, and staying true to the royal heritage of Indian cuisine.</p>
-    </div>
-  </section>
+    <section id="empty-note" class="empty-note hidden">
+      <p>No visible items found yet. Admin needs to add and publish menu items.</p>
+    </section>
+  </main>
 
-  <!-- Offers Section -->
-  <section id="offers" class="py-5 bg-dark">
+  <footer class="site-footer">
     <div class="container">
-      <h2 class="fw-bold mb-3">Special Offers</h2>
-      <ul>
-        <li>👑 Weekday Royal Combo – ₹499 for 2</li>
-        <li>🔥 Flat 20% Off on Online Orders</li>
-        <li>🎉 Free Dessert with Every Table Booking</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- Contact Section -->
-  <section id="contact" class="py-5">
-    <div class="container">
-      <h2 class="fw-bold mb-3">Contact Us</h2>
-      <p>📍 Visit us: <strong>The Jackson Junction, MG Road, Delhi</strong></p>
-      <p>📞 Call us: <strong>+91-9811708383</strong></p>
-      <p>📧 Email: <strong>hello@jacksonjunction.in</strong></p>
-      <div class="ratio ratio-16x9"><iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1316.6406329701435!2d77.44105473426752!3d28.60014338318092!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390cef40e5b0a167%3A0x68616e4f4af97f38!2sSanfort%20Preschool%20%26%20Daycare%20%7C%20Best%20Preschool%20in%20Tech%20Zone%204%20%7C%20Best%20Daycare%20in%20Tech%20Zone%204!5e0!3m2!1sen!2sin!4v1752345322133!5m2!1sen!2sin" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    </div>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="footer text-center py-3">
-    <div class="container">
-      <p class="mb-0">&copy; 2025 The Jackson Junction. All rights reserved.</p>
+      <small>© <span id="year"></span> The Jackson Junction</small>
     </div>
   </footer>
 
-  <!-- WhatsApp Floating Button -->
-  <div class="whatsapp-button">
-    <a href="https://wa.me/919811708383" target="_blank">
-      <img src="https://img.icons8.com/color/48/000000/whatsapp--v1.png" alt="Chat with us on WhatsApp">
-    </a>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/firebase-init.js"></script>
+  <script src="js/menu.js"></script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    window.addEventListener('DOMContentLoaded', () => {
+      // initialize: load branding then menu
+      loadBranding().then(() => initMenu());
+    });
+  </script>
 </body>
 </html>

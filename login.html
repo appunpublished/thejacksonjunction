@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Login — The Jackson Junction</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+</head>
+<body class="centered-page">
+  <div class="card auth-card">
+    <h2>Admin Login</h2>
+    <form id="login-form">
+      <label>Email
+        <input type="email" id="email" required placeholder="admin@example.com" />
+      </label>
+      <label>Password
+        <input type="password" id="password" required placeholder="••••••••" />
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn">Sign In</button>
+        <a href="index.html" class="btn-outline">View Menu</a>
+      </div>
+      <p id="login-error" class="error-msg hidden"></p>
+    </form>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/firebase-init.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      try {
+        await signIn(email, password); // from auth.js
+        window.location.href = 'admin.html';
+      } catch (err) {
+        const el = document.getElementById('login-error');
+        el.textContent = err.message || 'Unable to sign in';
+        el.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
