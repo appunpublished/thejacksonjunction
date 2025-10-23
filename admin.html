@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard — The Jackson Junction</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="assets/logo.png" alt="logo" class="logo" />
+        <div>
+          <h1>Admin — The Jackson Junction</h1>
+        </div>
+      </div>
+      <div>
+        <button id="logoutBtn" class="btn-outline">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <section class="admin-controls">
+      <h2>Menu Management</h2>
+      <p class="muted">Add new items or edit existing ones. Images are uploaded to Cloudinary.</p>
+
+      <div class="card">
+        <form id="item-form">
+          <input type="hidden" id="item-id" />
+
+          <div class="form-row">
+            <label>Dish name <input id="name" required /></label>
+            <label>Category
+              <select id="category" required>
+                <option value="">Choose category</option>
+                <option>North Indian</option>
+                <option>Chinese</option>
+                <option>Bread</option>
+                <option>Beverages</option>
+                <option>Desserts</option>
+              </select>
+            </label>
+          </div>
+
+          <label>Description
+            <textarea id="description" rows="2" placeholder="Short description"></textarea>
+          </label>
+
+          <div class="form-row">
+            <label>Price - Full <input id="price-full" type="number" min="0" /></label>
+            <label>Price - Half <input id="price-half" type="number" min="0" /></label>
+            <label>Price - Portion <input id="price-portion" type="number" min="0" /></label>
+          </div>
+
+          <div class="form-row">
+            <label>Serves (Full) <input id="serves-full" placeholder="e.g. 2–3 people" /></label>
+            <label>Serves (Half) <input id="serves-half" placeholder="e.g. 1–2 people" /></label>
+            <label>Serves (Portion) <input id="serves-portion" placeholder="e.g. 1 person" /></label>
+          </div>
+
+          <label>Image (optional)
+            <input id="image-file" type="file" accept="image/*" />
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="btn" id="saveBtn">Save Item</button>
+            <button type="button" class="btn-outline" id="resetBtn">Reset</button>
+          </div>
+          <p id="form-msg" class="muted"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="items-list">
+      <h3>Existing Items</h3>
+      <div id="items-container" class="grid-list">
+        <!-- Items list injected here -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><small>© <span id="year"></span> The Jackson Junction</small></div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/firebase-init.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin.js"></script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // require auth when page loads
+    window.addEventListener('DOMContentLoaded', () => {
+      requireAuthAndInitAdmin(); // from admin.js - will redirect to login if not authed
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await signOutAdmin(); // from auth.js
+      window.location.href = 'login.html';
+    });
+  </script>
+</body>
+</html>
